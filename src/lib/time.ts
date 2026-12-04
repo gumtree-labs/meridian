@@ -95,3 +95,14 @@ export function utcOffsetLabel(offsetMin: number) {
   const m = a % 60
   return `UTC${sign}${h}${m ? ':' + String(m).padStart(2, '0') : ''}`
 }
+
+/** The moment (ms since the epoch) at which `tz`'s wall clock reads the given date and time. */
+export function zonedToMs(tz: string, year: number, month: number, day: number, hour: number, minute: number): number {
+  const wall = Date.UTC(year, month - 1, day, hour, minute)
+  // Two passes settle the offset when the target is on the other side of a daylight-saving change.
+  const first = wall - getParts(tz, wall).offsetMin * 60000
+  return wall - getParts(tz, first).offsetMin * 60000
+}
+
+/** yyyy-mm-dd, the format of <input type="date">. */
+export const isoDate = (p: Parts) => `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`

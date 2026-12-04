@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AddCity from './components/AddCity'
 import { IconArrow, IconCalendar, IconDown, IconEdit, IconGear, IconGlobe, IconMinus, IconPlus, IconUp } from './components/icons'
+import DatePick from './components/DatePick'
 import Overlap from './components/Overlap'
 import MeetingSheet from './components/MeetingSheet'
 import SettingsSheet from './components/SettingsSheet'
 import Wheel from './components/Wheel'
 import WorldMap from './components/WorldMap'
 import { defaultCities, localCity, type City } from './data/cities'
-import { clockText, dayNumber, dayPhase, detectHour12, formatClock, formatDate, formatOffset, getParts } from './lib/time'
+import { clockText, dayNumber, dayPhase, detectHour12, formatClock, formatOffset, getParts, zonedToMs } from './lib/time'
 import { useSettings } from './state'
 
 function useMedia(q: string) {
@@ -180,7 +181,7 @@ export default function App() {
                     </span>
                     {clock.suffix && <sup>{clock.suffix}</sup>}
                     <span className="row-date">
-                      <span>{formatDate(p)}</span>
+                      <DatePick parts={p} onPick={(y, m, d) => setSelected(zonedToMs(c.tz, y, m, d, p.hour, p.minute))} />
                       {dd !== 0 && <em>{dd > 0 ? '+day' : '−day'}</em>}
                     </span>
                   </div>

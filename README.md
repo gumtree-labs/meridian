@@ -5,6 +5,7 @@ A minimalist world clock and time zone converter. Drag the dial to move time in 
 ## Features
 - **Scroll wheel:** a disc-style dial with momentum and 5-minute snapping. Also responds to the mouse wheel and arrow keys (Shift or Page Up/Down for an hour).
 - **City list:** big thin numerals, offsets from a reference city, +day/−day badges, dimming at night. About 190 bundled cities and 21 zone shortcuts (CET, IST, UTC…), searchable offline.
+- **Future and past dates:** tap the date beside any time to pick a day. It keeps that city's time of day, and every other city follows.
 - **World map:** live day/night boundary and city pins. Drag sideways to move time.
 - **Overlap bars:** 24-hour working-hours bars per city, shared working-hours highlight, drag to scrub. Under the map on wide screens, inside the Meeting sheet on phones.
 - **Meetings:** `.ics` download, Google Calendar link, share and copy.

@@ -167,6 +167,10 @@ button:disabled { cursor: default; }
 .colon { font-weight: 200; opacity: 0.4; margin: 0 0.02em; }
 .row-time sup { font-size: 15px; font-weight: 400; color: var(--sub); align-self: flex-start; margin-top: 0.35em; }
 .row-date { display: flex; flex-direction: column; gap: 2px; margin-left: 8px; font-size: 11px; color: var(--sub); align-self: flex-end; padding-bottom: 6px; white-space: nowrap; }
+.date-pick { position: relative; display: inline-block; margin: -6px -8px; padding: 6px 8px; cursor: pointer; }
+.date-pick span { border-bottom: 1px dotted var(--sub); }
+.date-pick:hover span, .date-pick:focus-within span { color: var(--fg); border-bottom-color: var(--accent); }
+.date-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .row-date em { font-style: normal; color: var(--accent); font-weight: 500; font-size: 12px; }
 .phase-night .num, .phase-night .row-date { opacity: 0.5; }
 .phase-edge .num { opacity: 0.78; }

@@ -1,4 +1,5 @@
 import { DEFAULT_WORK, formatMinutes } from '../lib/time'
+import { SCHEMES } from '../theme'
 import type { HourFormat, Settings, Theme } from '../state'
 import Sheet from './Sheet'
 
@@ -20,13 +21,15 @@ const range = (from: number, to: number) => Array.from({ length: (to - from) / S
 interface Props {
   /** Whether times are shown on a 12-hour clock. */
   hour12: boolean
+  /** Whether the dark palette is showing, so the swatches preview the right one. */
+  dark: boolean
   settings: Settings
   onChange: (patch: Partial<Settings>) => void
   onReset: () => void
   onClose: () => void
 }
 
-export default function SettingsSheet({ settings, hour12, onChange, onReset, onClose }: Props) {
+export default function SettingsSheet({ settings, hour12, dark, onChange, onReset, onClose }: Props) {
   const { workStart, workEnd } = settings
   // Keep the working day at least half an hour long and inside a single calendar day.
   const setStart = (v: number) => onChange({ workStart: v, workEnd: workEnd <= v ? Math.min(1440, v + 60) : workEnd })
@@ -41,6 +44,24 @@ export default function SettingsSheet({ settings, hour12, onChange, onReset, onC
           options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]}
           onChange={(theme) => onChange({ theme })}
         />
+      </div>
+      <div className="field">
+        <span>Colour scheme</span>
+        <div className="schemes" role="radiogroup" aria-label="Colour scheme">
+          {SCHEMES.map((sc) => {
+            const c = dark ? sc.dark : sc.light
+            const on = sc.id === settings.scheme
+            return (
+              <button key={sc.id} role="radio" aria-checked={on} className={'scheme' + (on ? ' on' : '')} onClick={() => onChange({ scheme: sc.id })}>
+                <span className="swatch" style={{ background: c.bg, color: c.fg, borderColor: c.fg + '33' }} aria-hidden="true">
+                  <b>12:30</b>
+                  <i style={{ background: c.accent }} />
+                </span>
+                <span className="scheme-name">{sc.name}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <div className="field">
         <span>Time format</span>

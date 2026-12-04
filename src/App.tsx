@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import AddCity from './components/AddCity'
 import { IconArrow, IconCalendar, IconDown, IconEdit, IconGear, IconGlobe, IconMinus, IconPlus, IconUp } from './components/icons'
 import DatePick from './components/DatePick'
@@ -10,6 +10,7 @@ import WorldMap from './components/WorldMap'
 import { defaultCities, localCity, type City } from './data/cities'
 import { DEFAULT_WORK, clockText, dayNumber, dayPhase, detectHour12, formatClock, formatOffset, getParts, zonedToMs } from './lib/time'
 import { useSettings } from './state'
+import { applyScheme, useIsDark } from './theme'
 
 function useMedia(q: string) {
   const [m, setM] = useState(() => window.matchMedia(q).matches)
@@ -61,18 +62,15 @@ export default function App() {
     }
   }, [live])
 
-  // theme
-  useEffect(() => {
+  // Theme (auto, light, dark) and colour scheme. Applied before paint so a saved choice never flashes.
+  const dark = useIsDark(settings.theme)
+  useLayoutEffect(() => {
     const root = document.documentElement
     if (settings.theme === 'auto') root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', settings.theme)
-    const meta = document.querySelector('meta[name="theme-color"]')
-    const apply = () => meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
-    apply()
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    mq.addEventListener('change', apply)
-    return () => mq.removeEventListener('change', apply)
-  }, [settings.theme])
+    applyScheme(root, settings.scheme, dark)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
+  }, [settings.theme, settings.scheme, dark])
 
   const autoHour12 = useMemo(() => detectHour12(), [])
   const hour12 = settings.hourFormat === 'auto' ? autoHour12 : settings.hourFormat === '12'
@@ -245,7 +243,7 @@ export default function App() {
         <MeetingSheet ms={ms} work={work} showOverlap={!wide} onChange={setMinutes} onGrab={grab} cities={cities} refCity={refCity} hour12={hour12} onClose={() => setSheet(null)} />
       )}
       {sheet === 'settings' && (
-        <SettingsSheet settings={settings} hour12={hour12} onChange={patch} onReset={resetCities} onClose={() => setSheet(null)} />
+        <SettingsSheet settings={settings} dark={dark} hour12={hour12} onChange={patch} onReset={resetCities} onClose={() => setSheet(null)} />
       )}
     </div>
   )

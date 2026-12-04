@@ -158,7 +158,7 @@ export default function Wheel({ value, gridOffsetMin, hour12, onChange, onGrab, 
       render()
     }
     const themeObs = new MutationObserver(restyle)
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-scheme', 'style'] })
     mq.addEventListener('change', restyle)
 
     const emit = (v: number) => {

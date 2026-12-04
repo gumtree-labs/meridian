@@ -11,7 +11,7 @@ A minimalist world clock and time zone converter. Drag the dial to move time in 
 - **Meetings:** `.ics` download, Google Calendar link, share and copy.
 - **Your own working day:** set start and end times in Settings (default 9am–6pm); they drive the overlap bars and the night dimming.
 - **Language-aware dates:** weekday, month and am/pm words follow the device language (the rest of the interface is English for now).
-- **Light/dark/auto theme, 12/24-hour time, installable and offline (PWA).**
+- **Light/dark/auto theme, six colour schemes (Classic, Ocean, Forest, Rose, Violet, Mono), 12/24-hour time, installable and offline (PWA).**
 
 ## Develop
 ```sh

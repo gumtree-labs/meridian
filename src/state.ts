@@ -11,6 +11,8 @@ export interface Settings {
   theme: Theme
   hourFormat: HourFormat
   mapOpen: boolean
+  /** Colour scheme id; see theme.ts. */
+  scheme: string
   /** Working day, minutes from midnight. */
   workStart: number
   workEnd: number
@@ -39,6 +41,7 @@ function fresh(cities: City[]): Settings {
     theme: 'auto',
     hourFormat: 'auto',
     mapOpen: false,
+    scheme: 'classic',
     workStart: DEFAULT_WORK.start,
     workEnd: DEFAULT_WORK.end,
   }

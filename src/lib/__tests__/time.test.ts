@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockText, dayNumber, dayPhase, formatClock, formatOffset, getParts, isoDate, zonedToMs } from '../time'
+import { clockText, dayNumber, dayPhase, formatClock, formatDate, formatOffset, getParts, isoDate, zonedToMs, dayWindow } from '../time'
 
 const at = (iso: string) => Date.parse(iso)
 
@@ -60,5 +60,35 @@ describe('zonedToMs', () => {
   })
   it('formats dates for the date input', () => {
     expect(isoDate(getParts('UTC', Date.UTC(2027, 0, 5, 12)))).toBe('2027-01-05')
+  })
+})
+
+describe('locale', () => {
+  const p = getParts('UTC', Date.UTC(2027, 0, 5, 15, 5))
+  it('formats dates in the requested language', () => {
+    expect(formatDate(p, 'en-US')).toBe('Tue, Jan 5')
+    expect(formatDate(p, 'de-DE')).toBe('Di., 5. Jan.')
+    expect(formatDate(p, 'fr-FR')).toMatch(/mar\.?\s+5\s+janv/)
+  })
+  it('uses the locale\'s own morning and afternoon words', () => {
+    expect(formatClock(p, true, 'en-US').suffix).toBe('pm')
+    expect(formatClock(getParts('UTC', Date.UTC(2027, 0, 5, 3)), true, 'en-US').suffix).toBe('am')
+    expect(formatClock(p, true, 'ja-JP').suffix).toBe('午後')
+  })
+})
+
+describe('dayWindow', () => {
+  const slots = (tz: string, iso: string) => dayWindow(tz, Date.parse(iso)).slots
+  it('is 96 slots on an ordinary day', () => {
+    expect(slots('America/New_York', '2027-06-10T16:00:00Z')).toBe(96)
+  })
+  it('is 92 slots when clocks go forward and 100 when they go back', () => {
+    expect(slots('America/New_York', '2027-03-14T16:00:00Z')).toBe(92)
+    expect(slots('America/New_York', '2027-11-07T16:00:00Z')).toBe(100)
+  })
+  it('starts at local midnight even after the change', () => {
+    const w = dayWindow('America/New_York', Date.parse('2027-03-14T20:00:00Z'))
+    const p = getParts('America/New_York', w.start)
+    expect([p.day, p.hour, p.minute]).toEqual([14, 0, 0])
   })
 })

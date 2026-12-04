@@ -1,10 +1,8 @@
 import { useMemo, useRef } from 'react'
 import type { City } from '../data/cities'
-import { clockText, dayPhase, getParts } from '../lib/time'
+import { clockText, dayPhase, dayWindow, getParts } from '../lib/time'
 
 const SLOT = 15 // minutes
-const SLOTS = 96
-const DAY = SLOTS * SLOT * 60000
 
 type Phase = 'work' | 'edge' | 'night'
 interface Run { from: number; to: number; phase: Phase }
@@ -41,25 +39,31 @@ interface Props {
 }
 
 export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab }: Props) {
-  const refParts = getParts(refCity.tz, ms)
-  // The bars cover the reference city's calendar day, so they hold still while you scrub inside it.
-  const start = Math.floor(ms / 60000) * 60000 - (refParts.hour * 60 + refParts.minute) * 60000
+  // The bars cover the reference city's calendar day (92, 96 or 100 slots), so they hold still while you scrub inside it.
+  const { start, slots } = dayWindow(refCity.tz, ms)
+  const dayMs = slots * SLOT * 60000
 
   const model = useMemo(() => {
     const rows = cities.map((c) => {
       const phases: Phase[] = []
       const midnights: number[] = []
-      for (let i = 0; i < SLOTS; i++) {
+      for (let i = 0; i < slots; i++) {
         const p = getParts(c.tz, start + i * SLOT * 60000)
         phases.push(dayPhase(p))
         if (i > 0 && p.hour === 0 && p.minute === 0) midnights.push(i)
       }
       return { city: c, phases, runs: runsOf(phases), midnights }
     })
-    const allWork = Array.from({ length: SLOTS }, (_, i) => rows.every((r) => r.phases[i] === 'work'))
-    const allAwake = Array.from({ length: SLOTS }, (_, i) => rows.every((r) => r.phases[i] !== 'night'))
-    return { rows, work: rangesOf(allWork), awake: rangesOf(allAwake) }
-  }, [start, cities])
+    const allWork = Array.from({ length: slots }, (_, i) => rows.every((r) => r.phases[i] === 'work'))
+    const allAwake = Array.from({ length: slots }, (_, i) => rows.every((r) => r.phases[i] !== 'night'))
+    // an axis label every three local hours of the reference city
+    const ticks: { i: number; h: number }[] = []
+    for (let i = 0; i < slots; i++) {
+      const p = getParts(refCity.tz, start + i * SLOT * 60000)
+      if (p.minute === 0 && p.hour % 3 === 0) ticks.push({ i, h: p.hour })
+    }
+    return { rows, ticks, work: rangesOf(allWork), awake: rangesOf(allAwake) }
+  }, [start, slots, cities, refCity.tz])
 
   const slotText = (i: number) => clockText(getParts(refCity.tz, start + i * SLOT * 60000), hour12)
   const longest = (rs: Range[]) => rs.reduce<Range | null>((b, r) => (!b || r.to - r.from > b.to - b.from ? r : b), null)
@@ -72,12 +76,11 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
   const setFromX = (clientX: number) => {
     const r = bars.current!.getBoundingClientRect()
     const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
-    onChange(Math.round((start + f * DAY) / 300000) * 5)
+    onChange(Math.round((start + f * dayMs) / 300000) * 5)
   }
 
-  const frac = Math.min(1, Math.max(0, (ms - start) / DAY))
-  const pct = (i: number) => (i / SLOTS) * 100
-  const ticks = Array.from({ length: 8 }, (_, i) => i * 3)
+  const frac = Math.min(1, Math.max(0, (ms - start) / dayMs))
+  const pct = (i: number) => (i / slots) * 100
   const tickLabel = (h: number) => (hour12 ? (h === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? h + 'a' : h - 12 + 'p') : String(h).padStart(2, '0'))
 
   let summary: string
@@ -123,7 +126,7 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
           onPointerCancel={() => (dragging.current = false)}
           role="slider"
           aria-label="Meeting time across the day"
-          aria-valuetext={slotText(Math.floor(frac * SLOTS))}
+          aria-valuetext={slotText(Math.min(slots - 1, Math.floor(frac * slots)))}
           tabIndex={0}
           onKeyDown={(e) => {
             const d = e.key === 'ArrowRight' ? 15 : e.key === 'ArrowLeft' ? -15 : 0
@@ -134,8 +137,8 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
           }}
         >
           <div className="ov-axis">
-            {ticks.map((h) => (
-              <span key={h} style={{ left: pct(h * 4) + '%' }}>{tickLabel(h)}</span>
+            {model.ticks.map(({ i, h }) => (
+              <span key={i} style={{ left: pct(i) + '%' }}>{tickLabel(h)}</span>
             ))}
           </div>
           <div className="ov-body">

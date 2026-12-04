@@ -65,8 +65,27 @@ export default function MeetingSheet({ ms, showOverlap, onChange, onGrab, cities
     }
   }
 
+  const footer = (
+    <>
+      <div className="actions">
+        <button className="btn primary" onClick={download}>Add to calendar (.ics)</button>
+        <a
+          className="btn"
+          target="_blank"
+          rel="noreferrer"
+          href={googleCalendarUrl(title || 'Meeting', startMs, dur, text)}
+        >
+          Google
+        </a>
+        <button className="btn" onClick={share}>Share</button>
+        <button className="btn" onClick={copy}>Copy</button>
+      </div>
+      <p className="note" aria-live="polite">{note}</p>
+    </>
+  )
+
   return (
-    <Sheet title="Plan a meeting" onClose={onClose}>
+    <Sheet title="Plan a meeting" onClose={onClose} footer={footer}>
       <div className="mtg-when">
         <span className="mtg-time">{clockText(p, hour12)}</span>
         <span className="mtg-date">
@@ -95,20 +114,6 @@ export default function MeetingSheet({ ms, showOverlap, onChange, onGrab, cities
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <div className="actions">
-        <button className="btn primary" onClick={download}>Add to calendar (.ics)</button>
-        <a
-          className="btn"
-          target="_blank"
-          rel="noreferrer"
-          href={googleCalendarUrl(title || 'Meeting', startMs, dur, text)}
-        >
-          Google
-        </a>
-        <button className="btn" onClick={share}>Share</button>
-        <button className="btn" onClick={copy}>Copy</button>
-      </div>
-      <p className="note" aria-live="polite">{note}</p>
     </Sheet>
   )
 }

@@ -39,22 +39,45 @@ export function getParts(tz: string, ms: number): Parts {
   return { year: o.year, month: o.month, day: o.day, hour, minute: o.minute, weekday, offsetMin }
 }
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// Dates and am/pm follow the device's language unless a locale is passed (tests do).
+const dateFmt = new Map<string, Intl.DateTimeFormat>()
+const periodCache = new Map<string, [string, string]>()
 
 export const dayNumber = (p: Parts) => Date.UTC(p.year, p.month - 1, p.day) / 864e5
-export const formatDate = (p: Parts) => `${DAYS[p.weekday]}, ${MONTHS[p.month - 1]} ${p.day}`
+export function formatDate(p: Parts, locale?: string): string {
+  const key = locale ?? ''
+  let f = dateFmt.get(key)
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+    dateFmt.set(key, f)
+  }
+  return f.format(Date.UTC(p.year, p.month - 1, p.day))
+}
+
+/** Local words for morning and afternoon, lower-cased to suit the thin numerals ("am", "pm", "上午"). */
+function dayPeriods(locale?: string): [string, string] {
+  const key = locale ?? ''
+  let r = periodCache.get(key)
+  if (!r) {
+    const f = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' })
+    const word = (h: number, fallback: string) =>
+      f.formatToParts(Date.UTC(2000, 0, 1, h)).find((x) => x.type === 'dayPeriod')?.value.toLowerCase() ?? fallback
+    r = [word(1, 'am'), word(13, 'pm')]
+    periodCache.set(key, r)
+  }
+  return r
+}
 
 export interface Clock {
   h: string
   m: string
-  suffix: '' | 'am' | 'pm'
+  suffix: string
 }
 
-export function formatClock(p: Parts, hour12: boolean): Clock {
+export function formatClock(p: Parts, hour12: boolean, locale?: string): Clock {
   const m = String(p.minute).padStart(2, '0')
   if (hour12) {
-    return { h: String(p.hour % 12 || 12), m, suffix: p.hour < 12 ? 'am' : 'pm' }
+    return { h: String(p.hour % 12 || 12), m, suffix: dayPeriods(locale)[p.hour < 12 ? 0 : 1] }
   }
   return { h: String(p.hour).padStart(2, '0'), m, suffix: '' }
 }
@@ -106,3 +129,14 @@ export function zonedToMs(tz: string, year: number, month: number, day: number, 
 
 /** yyyy-mm-dd, the format of <input type="date">. */
 export const isoDate = (p: Parts) => `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
+
+/**
+ * The calendar day containing `ms` in `tz`: when it starts and how many 15-minute slots it holds.
+ * Usually 96, but 92 or 100 on the days daylight saving starts or ends.
+ */
+export function dayWindow(tz: string, ms: number): { start: number; slots: number } {
+  const p = getParts(tz, ms)
+  const start = zonedToMs(tz, p.year, p.month, p.day, 0, 0)
+  const end = zonedToMs(tz, p.year, p.month, p.day + 1, 0, 0)
+  return { start, slots: Math.round((end - start) / 900000) }
+}

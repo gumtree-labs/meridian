@@ -250,7 +250,11 @@ button:disabled { cursor: default; }
 .sheet { width: 100%; max-width: 560px; max-height: 88dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: 18px 18px 0 0; animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 4px 20px; }
 .sheet-head h2 { margin: 0; font-size: 13px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub); }
-.sheet-body { padding: 8px 20px calc(env(safe-area-inset-bottom) + 22px); overflow-y: auto; }
+.sheet-body { padding: 8px 20px 22px; overflow-y: auto; min-height: 0; }
+.sheet-foot { flex: none; padding: 12px 20px calc(env(safe-area-inset-bottom) + 14px); border-top: 1px solid var(--hair); background: var(--bg); }
+.sheet:not(:has(.sheet-foot)) .sheet-body { padding-bottom: calc(env(safe-area-inset-bottom) + 22px); }
+.sheet:focus { outline: none; }
+.sheet-foot .note { min-height: 18px; margin-top: 8px; }
 
 .search { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--hair); background: var(--panel); color: var(--fg); outline: none; }
 .search:focus { border-color: var(--accent); }

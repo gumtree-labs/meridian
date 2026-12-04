@@ -6,7 +6,7 @@ import type { City } from '../data/cities'
 import { isDaylight, nightPath, sunPosition } from '../lib/solar'
 
 // viewBox: x = lon + 180, y = 90 - lat; cropped to lat 82 … -58
-const VB = { x: 0, y: 8, w: 360, h: 140 }
+const VB = { x: 0, y: 12, w: 360, h: 130 } // lat 78 … −52
 const VB_FULL = { x: 0, y: 0, w: 360, h: 180 }
 
 const landD = (() => {
@@ -35,11 +35,11 @@ function placeLabels(cities: City[], refId: string) {
   for (const c of order) {
     const x = c.lon + 180
     const y = 90 - c.lat
-    const w = c.name.length * 4.6 + 6
+    const w = c.name.length * 6.3 + 8
     let best: { flip: boolean; dy: number } | null = null
-    const tries: [boolean, number][] = [[x > 290, 0], [!(x > 290), 0], [x > 290, 8], [x > 290, -8], [!(x > 290), 8], [!(x > 290), -8], [x > 290, 16]]
+    const tries: [boolean, number][] = [[x > 290, 0], [!(x > 290), 0], [x > 290, 12], [x > 290, -12], [!(x > 290), 12], [!(x > 290), -12], [x > 290, 24]]
     for (const [flip, dy] of tries) {
-      const box = { x0: flip ? x - 5 - w : x + 5, x1: flip ? x - 5 : x + 5 + w, y0: y + dy - 4, y1: y + dy + 5 }
+      const box = { x0: flip ? x - 6 - w : x + 6, x1: flip ? x - 6 : x + 6 + w, y0: y + dy - 9, y1: y + dy + 4 }
       if (!placed.some((p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0)) {
         best = { flip, dy }
         placed.push(box)
@@ -117,8 +117,8 @@ export default function WorldMap({ ms, cities, refId, onSelect, onShift, onGrab,
             onPointerDown={(e) => e.stopPropagation()}
           >
             <circle className="pin-hit" cx={x} cy={y} r="9" />
-            <circle className="pin-dot" cx={x} cy={y} r={isRef ? 3 : 2.2} />
-            <text x={flip ? x - 5 : x + 5} y={y + 3 + dy} textAnchor={flip ? 'end' : 'start'}>
+            <circle className="pin-dot" cx={x} cy={y} r={isRef ? 3.6 : 2.8} />
+            <text x={flip ? x - 6 : x + 6} y={y + 4 + dy} textAnchor={flip ? 'end' : 'start'}>
               {c.name}
             </text>
           </g>

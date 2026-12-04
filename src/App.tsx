@@ -8,7 +8,7 @@ import SettingsSheet from './components/SettingsSheet'
 import Wheel from './components/Wheel'
 import WorldMap from './components/WorldMap'
 import { defaultCities, localCity, type City } from './data/cities'
-import { clockText, dayNumber, dayPhase, detectHour12, formatClock, formatOffset, getParts, zonedToMs } from './lib/time'
+import { DEFAULT_WORK, clockText, dayNumber, dayPhase, detectHour12, formatClock, formatOffset, getParts, zonedToMs } from './lib/time'
 import { useSettings } from './state'
 
 function useMedia(q: string) {
@@ -78,6 +78,7 @@ export default function App() {
   const hour12 = settings.hourFormat === 'auto' ? autoHour12 : settings.hourFormat === '12'
   const ms = selected ?? now
   const { cities, refId } = settings
+  const work = useMemo(() => ({ start: settings.workStart ?? DEFAULT_WORK.start, end: settings.workEnd ?? DEFAULT_WORK.end }), [settings.workStart, settings.workEnd])
   const refCity = cities.find((c) => c.id === refId) ?? cities[0]
   const refParts = getParts(refCity.tz, ms)
   const here = useMemo(() => localCity().tz, [])
@@ -139,7 +140,7 @@ export default function App() {
         <div className={'map-panel' + (settings.mapOpen ? ' open' : '')} aria-hidden={!wide && !settings.mapOpen}>
           <WorldMap ms={ms} cities={cities} refId={refCity.id} onSelect={(id) => patch({ refId: id })} onShift={shift} onGrab={grab} full={wide} />
         </div>
-        {wide && <Overlap ms={ms} cities={cities} refCity={refCity} hour12={hour12} onChange={setMinutes} onGrab={grab} />}
+        {wide && <Overlap ms={ms} cities={cities} refCity={refCity} hour12={hour12} work={work} onChange={setMinutes} onGrab={grab} />}
       </div>
 
       <main className="stage">
@@ -153,7 +154,7 @@ export default function App() {
             return (
               <div
                 key={c.id}
-                className={'row phase-' + dayPhase(p) + (isRef ? ' ref' : '')}
+                className={'row phase-' + dayPhase(p, work) + (isRef ? ' ref' : '')}
                 onClick={() => !editing && patch({ refId: c.id })}
                 // While editing, the row holds its own buttons, so it must not be a button itself.
                 {...(editing
@@ -241,10 +242,10 @@ export default function App() {
         />
       )}
       {sheet === 'meeting' && (
-        <MeetingSheet ms={ms} showOverlap={!wide} onChange={setMinutes} onGrab={grab} cities={cities} refCity={refCity} hour12={hour12} onClose={() => setSheet(null)} />
+        <MeetingSheet ms={ms} work={work} showOverlap={!wide} onChange={setMinutes} onGrab={grab} cities={cities} refCity={refCity} hour12={hour12} onClose={() => setSheet(null)} />
       )}
       {sheet === 'settings' && (
-        <SettingsSheet settings={settings} onChange={patch} onReset={resetCities} onClose={() => setSheet(null)} />
+        <SettingsSheet settings={settings} hour12={hour12} onChange={patch} onReset={resetCities} onClose={() => setSheet(null)} />
       )}
     </div>
   )

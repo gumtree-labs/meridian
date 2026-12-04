@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { City } from '../data/cities'
 import { buildIcs, googleCalendarUrl, shareText, summaryLines } from '../lib/ics'
-import { clockText, formatDate, getParts } from '../lib/time'
+import { clockText, formatDate, getParts, type WorkHours } from '../lib/time'
 import Overlap from './Overlap'
 import Sheet from './Sheet'
 
@@ -12,6 +12,7 @@ interface Props {
   ms: number
   /** Show the working-hours overlap bars (phones, where the page has no room for them). */
   showOverlap?: boolean
+  work: WorkHours
   onChange: (minutes: number) => void
   onGrab?: () => void
   cities: City[]
@@ -20,7 +21,7 @@ interface Props {
   onClose: () => void
 }
 
-export default function MeetingSheet({ ms, showOverlap, onChange, onGrab, cities, refCity, hour12, onClose }: Props) {
+export default function MeetingSheet({ ms, showOverlap, work, onChange, onGrab, cities, refCity, hour12, onClose }: Props) {
   const startMs = Math.round(ms / 300000) * 300000
   const [title, setTitle] = useState('Meeting')
   const [dur, setDur] = useState(30)
@@ -93,7 +94,7 @@ export default function MeetingSheet({ ms, showOverlap, onChange, onGrab, cities
         </span>
       </div>
       {showOverlap && (
-        <Overlap ms={ms} cities={cities} refCity={refCity} hour12={hour12} onChange={onChange} onGrab={onGrab} />
+        <Overlap ms={ms} cities={cities} refCity={refCity} hour12={hour12} work={work} onChange={onChange} onGrab={onGrab} />
       )}
       <label className="field">
         <span>Title</span>

@@ -95,12 +95,31 @@ export function formatOffset(diffMin: number): string {
   return `${diffMin > 0 ? '+' : '−'}${txt}h`
 }
 
-/** Rough suitability for a call: 'work' 9–18, 'edge' 7–9 / 18–22, else 'night'. */
-export function dayPhase(p: Parts): 'work' | 'edge' | 'night' {
-  const t = p.hour + p.minute / 60
-  if (t >= 9 && t < 18) return 'work'
-  if (t >= 7 && t < 22) return 'edge'
+/** Working hours as minutes from midnight; `end` may be 1440 (midnight at the day's end). */
+export interface WorkHours {
+  start: number
+  end: number
+}
+export const DEFAULT_WORK: WorkHours = { start: 9 * 60, end: 18 * 60 }
+
+/**
+ * How suitable a moment is for a call: 'work' inside working hours, 'edge' for the two hours before
+ * and the four after (an early start or an evening call), otherwise 'night'.
+ */
+export function dayPhase(p: Parts, work: WorkHours = DEFAULT_WORK): 'work' | 'edge' | 'night' {
+  const t = p.hour * 60 + p.minute
+  if (t >= work.start && t < work.end) return 'work'
+  if (t >= work.start - 120 && t < Math.min(1440, work.end + 240)) return 'edge'
   return 'night'
+}
+
+/** A time of day given as minutes from midnight: "9am", "5:30pm" or "09:00". */
+export function formatMinutes(min: number, hour12: boolean, locale?: string): string {
+  const h = Math.floor(min / 60) % 24
+  const m = min % 60
+  const c = formatClock({ year: 2000, month: 1, day: 1, hour: h, minute: m, weekday: 0, offsetMin: 0 }, hour12, locale)
+  if (!hour12) return `${c.h}:${c.m}`
+  return `${c.h}${m ? ':' + c.m : ''}${c.suffix}`
 }
 
 export function detectHour12(): boolean {

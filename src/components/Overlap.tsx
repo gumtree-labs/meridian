@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import type { City } from '../data/cities'
-import { clockText, dayPhase, dayWindow, getParts } from '../lib/time'
+import { clockText, dayPhase, dayWindow, formatMinutes, getParts, type WorkHours } from '../lib/time'
 
 const SLOT = 15 // minutes
 
@@ -34,11 +34,12 @@ interface Props {
   cities: City[]
   refCity: City
   hour12: boolean
+  work: WorkHours
   onChange: (minutes: number) => void
   onGrab?: () => void
 }
 
-export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab }: Props) {
+export default function Overlap({ ms, cities, refCity, hour12, work, onChange, onGrab }: Props) {
   // The bars cover the reference city's calendar day (92, 96 or 100 slots), so they hold still while you scrub inside it.
   const { start, slots } = dayWindow(refCity.tz, ms)
   const dayMs = slots * SLOT * 60000
@@ -49,7 +50,7 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
       const midnights: number[] = []
       for (let i = 0; i < slots; i++) {
         const p = getParts(c.tz, start + i * SLOT * 60000)
-        phases.push(dayPhase(p))
+        phases.push(dayPhase(p, work))
         if (i > 0 && p.hour === 0 && p.minute === 0) midnights.push(i)
       }
       return { city: c, phases, runs: runsOf(phases), midnights }
@@ -63,7 +64,7 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
       if (p.minute === 0 && p.hour % 3 === 0) ticks.push({ i, h: p.hour })
     }
     return { rows, ticks, work: rangesOf(allWork), awake: rangesOf(allAwake) }
-  }, [start, slots, cities, refCity.tz])
+  }, [start, slots, cities, refCity.tz, work])
 
   const slotText = (i: number) => clockText(getParts(refCity.tz, start + i * SLOT * 60000), hour12)
   const longest = (rs: Range[]) => rs.reduce<Range | null>((b, r) => (!b || r.to - r.from > b.to - b.from ? r : b), null)
@@ -160,7 +161,7 @@ export default function Overlap({ ms, cities, refCity, hour12, onChange, onGrab 
         </div>
       </div>
       <p className="ov-key">
-        <span><i className="ov-seg work" /> 9–6</span>
+        <span><i className="ov-seg work" /> {formatMinutes(work.start, hour12)}–{formatMinutes(work.end, hour12)}</span>
         <span><i className="ov-seg edge" /> early / late</span>
         <span><i className="ov-seg night" /> night</span>
         <span className="ov-key-note">Drag across the bars to set the time</span>

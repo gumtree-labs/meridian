@@ -9,6 +9,7 @@ A minimalist world clock and time zone converter. Drag the dial to move time in 
 - **World map:** live day/night boundary and city pins. Drag sideways to move time.
 - **Overlap bars:** 24-hour working-hours bars per city, shared working-hours highlight, drag to scrub. Under the map on wide screens, inside the Meeting sheet on phones.
 - **Meetings:** `.ics` download, Google Calendar link, share and copy.
+- **Your own working day:** set start and end times in Settings (default 9am–6pm); they drive the overlap bars and the night dimming.
 - **Language-aware dates:** weekday, month and am/pm words follow the device language (the rest of the interface is English for now).
 - **Light/dark/auto theme, 12/24-hour time, installable and offline (PWA).**
 

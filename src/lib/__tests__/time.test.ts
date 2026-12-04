@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockText, dayNumber, dayPhase, formatClock, formatDate, formatOffset, getParts, isoDate, zonedToMs, dayWindow } from '../time'
+import { clockText, dayNumber, dayPhase, formatClock, formatDate, formatOffset, getParts, isoDate, zonedToMs, dayWindow, formatMinutes } from '../time'
 
 const at = (iso: string) => Date.parse(iso)
 
@@ -90,5 +90,36 @@ describe('dayWindow', () => {
     const w = dayWindow('America/New_York', Date.parse('2027-03-14T20:00:00Z'))
     const p = getParts('America/New_York', w.start)
     expect([p.day, p.hour, p.minute]).toEqual([14, 0, 0])
+  })
+})
+
+describe('working hours', () => {
+  const at = (h: number, m = 0) => getParts('UTC', Date.UTC(2027, 0, 5, h, m))
+  it('defaults to 9 to 6 with early and late shoulders', () => {
+    expect(dayPhase(at(9))).toBe('work')
+    expect(dayPhase(at(17, 59))).toBe('work')
+    expect(dayPhase(at(18))).toBe('edge')
+    expect(dayPhase(at(7))).toBe('edge')
+    expect(dayPhase(at(6, 59))).toBe('night')
+    expect(dayPhase(at(22))).toBe('night')
+  })
+  it('follows a custom working day', () => {
+    const w = { start: 7 * 60 + 30, end: 15 * 60 }
+    expect(dayPhase(at(7, 29), w)).toBe('edge')
+    expect(dayPhase(at(7, 30), w)).toBe('work')
+    expect(dayPhase(at(15), w)).toBe('edge')
+    expect(dayPhase(at(19), w)).toBe('night')
+    expect(dayPhase(at(5, 30), w)).toBe('edge')
+    expect(dayPhase(at(5, 29), w)).toBe('night')
+  })
+  it('handles a day that ends at midnight', () => {
+    expect(dayPhase(at(23, 30), { start: 12 * 60, end: 1440 })).toBe('work')
+  })
+  it('formats times of day for the labels', () => {
+    expect(formatMinutes(540, true, 'en-US')).toBe('9am')
+    expect(formatMinutes(17 * 60 + 30, true, 'en-US')).toBe('5:30pm')
+    expect(formatMinutes(0, true, 'en-US')).toBe('12am')
+    expect(formatMinutes(1440, true, 'en-US')).toBe('12am')
+    expect(formatMinutes(540, false)).toBe('09:00')
   })
 })

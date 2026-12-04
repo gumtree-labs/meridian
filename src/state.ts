@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { defaultCities, type City } from './data/cities'
+import { DEFAULT_WORK } from './lib/time'
 
 export type Theme = 'auto' | 'light' | 'dark'
 export type HourFormat = 'auto' | '12' | '24'
@@ -10,6 +11,9 @@ export interface Settings {
   theme: Theme
   hourFormat: HourFormat
   mapOpen: boolean
+  /** Working day, minutes from midnight. */
+  workStart: number
+  workEnd: number
 }
 
 const KEY = 'meridian.v1'
@@ -18,14 +22,26 @@ function initial(): Settings {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const s = JSON.parse(raw) as Settings
-      if (Array.isArray(s.cities) && s.cities.length) return s
+      const s = JSON.parse(raw) as Partial<Settings>
+      // Settings saved by earlier versions lack newer fields; fill those from the defaults.
+      if (Array.isArray(s.cities) && s.cities.length) return { ...fresh(s.cities), ...s } as Settings
     }
   } catch {
     /* ignore */
   }
-  const cities = defaultCities()
-  return { cities, refId: cities[0].id, theme: 'auto', hourFormat: 'auto', mapOpen: false }
+  return fresh(defaultCities())
+}
+
+function fresh(cities: City[]): Settings {
+  return {
+    cities,
+    refId: cities[0].id,
+    theme: 'auto',
+    hourFormat: 'auto',
+    mapOpen: false,
+    workStart: DEFAULT_WORK.start,
+    workEnd: DEFAULT_WORK.end,
+  }
 }
 
 export function useSettings() {

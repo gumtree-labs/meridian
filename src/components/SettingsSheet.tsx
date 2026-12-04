@@ -1,3 +1,4 @@
+import { DEFAULT_WORK, formatMinutes } from '../lib/time'
 import type { HourFormat, Settings, Theme } from '../state'
 import Sheet from './Sheet'
 
@@ -13,14 +14,24 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
   )
 }
 
+const STEP = 30
+const range = (from: number, to: number) => Array.from({ length: (to - from) / STEP + 1 }, (_, i) => from + i * STEP)
+
 interface Props {
+  /** Whether times are shown on a 12-hour clock. */
+  hour12: boolean
   settings: Settings
   onChange: (patch: Partial<Settings>) => void
   onReset: () => void
   onClose: () => void
 }
 
-export default function SettingsSheet({ settings, onChange, onReset, onClose }: Props) {
+export default function SettingsSheet({ settings, hour12, onChange, onReset, onClose }: Props) {
+  const { workStart, workEnd } = settings
+  // Keep the working day at least half an hour long and inside a single calendar day.
+  const setStart = (v: number) => onChange({ workStart: v, workEnd: workEnd <= v ? Math.min(1440, v + 60) : workEnd })
+  const setEnd = (v: number) => onChange({ workEnd: v, workStart: workStart >= v ? Math.max(0, v - 60) : workStart })
+  const isDefault = workStart === DEFAULT_WORK.start && workEnd === DEFAULT_WORK.end
   return (
     <Sheet title="Settings" onClose={onClose}>
       <div className="field">
@@ -38,6 +49,32 @@ export default function SettingsSheet({ settings, onChange, onReset, onClose }: 
           options={[['auto', 'Auto'], ['12', '12-hour'], ['24', '24-hour']]}
           onChange={(hourFormat) => onChange({ hourFormat })}
         />
+      </div>
+      <div className="field">
+        <span>Working day</span>
+        <div className="work-pick">
+          <label>
+            <span className="sr-only">Starts</span>
+            <select id="work-start" value={workStart} onChange={(e) => setStart(+e.target.value)}>
+              {range(0, 1440 - STEP).map((m) => (
+                <option key={m} value={m}>{formatMinutes(m, hour12)}</option>
+              ))}
+            </select>
+          </label>
+          <span aria-hidden="true">to</span>
+          <label>
+            <span className="sr-only">Ends</span>
+            <select id="work-end" value={workEnd} onChange={(e) => setEnd(+e.target.value)}>
+              {range(STEP, 1440).map((m) => (
+                <option key={m} value={m}>{formatMinutes(m, hour12)}</option>
+              ))}
+            </select>
+          </label>
+          <button className="btn" disabled={isDefault} onClick={() => onChange({ workStart: DEFAULT_WORK.start, workEnd: DEFAULT_WORK.end })}>
+            Reset hours
+          </button>
+        </div>
+        <p className="hint">Used for the dark bars in the overlap view and for dimming cities at night. The two hours before and four hours after count as early or late.</p>
       </div>
       <div className="field">
         <span>Cities</span>
